@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- MOBILE OPTIMIZED META TAG: Prevents accidental zooming on touch -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Burn The World - Experience</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           1. CSS RESET & GLOBAL STYLES
+           ========================================= */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html {
+            width: 100%; height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #000; color: #fff;
+            overflow: hidden; 
+            touch-action: none; /* Prevents pull-to-refresh on mobile */
+        }
+
+        /* =========================================
+           2. SCENE MANAGEMENT
+           ========================================= */
+        #app-container { position: relative; width: 100vw; height: 100vh; }
+        .scene {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; visibility: hidden;
+            transition: opacity 1s ease-in-out, visibility 1s ease-in-out, background-color 0.1s ease;
+            z-index: 1;
+        }
+        .scene.active { opacity: 1; visibility: visible; z-index: 10; }
+
+        /* =========================================
+           3. SCENE 1: EARTH & REAL FIRE PARTICLES
+           ========================================= */
+        .earth-container { position: relative; width: 220px; height: 220px; margin-bottom: 60px; }
+        .earth {
+            position: relative; width: 100%; height: 100%; border-radius: 50%;
+            overflow: hidden; box-shadow: 0 0 25px rgba(76, 161, 175, 0.4), 0 0 5px rgba(76, 161, 175, 0.1);
+            transform: translateZ(0); transition: filter 1s ease;
+        }
+        .earth-photo {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: block; object-fit: cover; filter: brightness(0.9) contrast(1.1); transition: filter 2s ease-in-out;
+        }
+        .earth-lighting-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(90deg, rgba(0,0,0,0.8) 0%, rgba(255,255,255,0.15) 50%, rgba(0,0,0,0.8) 100%);
+            background-size: 200% 100%; animation: spinLighting 12s linear infinite; 
+        }
+        @keyframes spinLighting { 0% { background-position-x: -200%; } 100% { background-position-x: 0%; } }
+
+        #fire-container { position: absolute; top: -30px; left: -30px; right: -30px; bottom: -30px; pointer-events: none; z-index: 5; }
+        .flame-particle {
+            position: absolute; bottom: 20%; width: 40px; height: 60px;
+            background: radial-gradient(ellipse at bottom, rgba(255, 200, 0, 0.9) 0%, rgba(255, 69, 0, 0.8) 40%, rgba(255, 0, 0, 0) 70%);
+            border-radius: 50% 50% 20% 20%; mix-blend-mode: screen; filter: blur(3px); animation: flameRise ease-in forwards;
+        }
+        @keyframes flameRise { 0% { transform: translateY(0) scale(0.5) rotate(0deg); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-120px) scale(1.5) rotate(20deg); opacity: 0; } }
+
+        .earth.burning { animation: shake 0.5s infinite; }
+        .earth.burning .earth-photo { filter: brightness(0.5) contrast(1.5) sepia(0.8) hue-rotate(340deg); }
+        .earth-container.vanish {
+            animation: none; transform: scale(0); opacity: 0; filter: blur(25px) brightness(4);
+            transition: transform 1.5s ease-in, opacity 1.5s ease-in, filter 1.5s ease-in;
+        }
+        @keyframes shake { 0% { transform: translate(1px, 1px) rotate(0deg); } 25% { transform: translate(-1px, -2px) rotate(-1deg); } 50% { transform: translate(-3px, 0px) rotate(1deg); } 75% { transform: translate(3px, 2px) rotate(0deg); } 100% { transform: translate(1px, -1px) rotate(1deg); } }
+
+        .action-btn {
+            padding: 15px 40px; font-size: 1.2rem; font-weight: bold; color: #fff; background: transparent;
+            border: 2px solid #ff4500; border-radius: 30px; cursor: pointer; text-transform: uppercase;
+            letter-spacing: 2px; transition: all 0.3s ease, opacity 0.5s ease; outline: none; 
+            -webkit-tap-highlight-color: transparent; 
+        }
+        .action-btn:hover { background: rgba(255, 69, 0, 0.1); box-shadow: 0 0 25px rgba(255, 69, 0, 0.5); transform: scale(1.05); }
+
+        /* =========================================
+           4. SCENE 2: CINEMATIC LYRICS
+           ========================================= */
+        .bg-black { background-color: #000 !important; color: #fff !important; }
+        .bg-white { background-color: #fff !important; color: #000 !important; }
+
+        #lyric-standard { display: none; text-align: center; width: 90%; max-width: 800px; font-family: 'Montserrat', sans-serif; }
+        #lyric-split { display: none; width: 100vw; height: 100vh; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; font-family: 'Montserrat', sans-serif; }
+
+        .text-normal { font-size: 4rem; font-weight: 800; text-transform: uppercase; animation: scaleUp 0.15s ease-out forwards; }
+        .text-stroke { font-size: 5rem; font-weight: 900; text-transform: uppercase; color: #000; -webkit-text-stroke: 3px #fff; animation: scaleUp 0.15s ease-out forwards; }
+
+        .split-quad {
+            display: flex; justify-content: center; align-items: center; text-align: center;
+            font-size: 3.5rem; font-weight: 900; text-transform: uppercase; padding: 20px; opacity: 0; transition: opacity 0.1s ease-in;
+        }
+        .quad-black { background-color: #000; color: #fff; }
+        .quad-white { background-color: #fff; color: #000; }
+        .split-quad.active { opacity: 1; animation: popIn 0.15s ease-out forwards; }
+
+        @keyframes scaleUp { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        /* =========================================
+           5. SCENE 3: PAPER UNFOLDING & REAL LETTER FORMAT
+           ========================================= */
+        #scene-letter { background-color: #050505; }
+        .paper-wrapper { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+
+        .crumpled-paper {
+            position: relative; width: 60px; height: 60px; background: radial-gradient(circle at 30% 30%, #fff, #eaddc5);
+            border-radius: 50% 60% 40% 50% / 60% 50% 40% 60%;
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.3), inset 5px 5px 15px rgba(255,255,255,0.8), 0 10px 20px rgba(0,0,0,0.5);
+            transform: scale(0) rotate(-720deg);
+            transition: transform 1s cubic-bezier(0.25, 1, 0.5, 1), width 1.5s ease-in-out, height 1.5s ease-in-out, border-radius 1.5s ease-in-out, box-shadow 1.5s ease-in-out, background 1.5s ease-in-out;
+            display: flex; justify-content: center; align-items: center; overflow: hidden;
+        }
+        .crumpled-paper.pop-in { transform: scale(1) rotate(0deg); }
+        
+        .crumpled-paper.unfold {
+            width: 85%; max-width: 450px; height: 85vh; max-height: 800px; border-radius: 4px; 
+            background: #fdf5e6; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            transform: scale(1) rotate(360deg);
+        }
+
+        .paper-content { 
+            opacity: 0; 
+            padding: 50px 30px; /* Enhanced padding for letter look */
+            width: 100%; height: 100%; transition: opacity 0.5s ease 1s; 
+            display: flex; flex-direction: column; 
+            align-items: flex-start; /* Aligns content to the Top-Left initially */
+            overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none;  
+        }
+        .paper-content::-webkit-scrollbar { display: none; } 
+        
+        .crumpled-paper.unfold .paper-content { opacity: 1; }
+
+        #handwriting-text { 
+            font-family: 'Caveat', cursive; font-size: 1.6rem; font-weight: 500; color: #0a192f; 
+            line-height: 1.5; 
+            text-align: left; /* Forced Left Alignment */
+            width: 100%;
+        }
+
+        /* REAL LETTER CSS CLASSES (Assigned by JS) */
+        .salutation {
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        .letter-body-line {
+            padding-left: 15px; /* Slight indent like a real paragraph */
+            margin-bottom: 5px;
+        }
+        .sign-off {
+            text-align: right; /* Aligns signature to the bottom right */
+            margin-top: 30px;
+            font-size: 2rem;
+            width: 100%;
+            display: block;
+        }
+
+        .ink-char { opacity: 0; animation: inkBleed 0.4s ease-out forwards; }
+        @keyframes inkBleed { 0% { opacity: 0; filter: blur(2px); } 100% { opacity: 1; filter: blur(0px); } }
+
+        /* Mobile specific adjustments */
+        @media (max-width: 768px) {
+            .earth-container { width: 160px; height: 160px; }
+            .action-btn { font-size: 1rem; padding: 12px 30px; }
+            .text-normal { font-size: 2rem; }
+            .text-stroke { font-size: 2.5rem; -webkit-text-stroke: 2px #fff; }
+            .split-quad { font-size: 1.6rem; padding: 10px; }
+            .crumpled-paper.unfold { width: 92%; height: 85vh; }
+            #handwriting-text { font-size: 1.45rem; }
+            .paper-content { padding: 35px 20px; }
+            .letter-body-line { padding-left: 10px; } /* Smaller indent on mobile */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <!-- AUDIO ELEMENT -->
+        <audio id="bg-music" src="assets/Hall of fame.mp3" preload="auto" playsinline></audio>
+
+        <section id="scene-earth" class="scene active">
+            <div class="earth-container" id="earth-wrapper">
+                <div class="earth" id="main-earth">
+                    <img src="assets/earth.png" alt="Planet Earth" class="earth-photo">
+                    <div class="earth-lighting-overlay"></div>
+                </div>
+                <div id="fire-container"></div>
+            </div>
+            <button id="burn-btn" class="action-btn">Burn The World</button>
+        </section>
+
+        <section id="scene-lyrics" class="scene bg-white">
+            <div id="lyric-standard" class="text-normal"></div>
+            <div id="lyric-split">
+                <div id="quad-1" class="split-quad quad-black"></div>
+                <div id="quad-2" class="split-quad quad-white"></div>
+                <div id="quad-3" class="split-quad quad-white"></div>
+                <div id="quad-4" class="split-quad quad-black"></div>
+            </div>
+        </section>
+
+        <section id="scene-letter" class="scene">
+            <div class="paper-wrapper">
+                <div class="crumpled-paper" id="main-paper">
+                    <div class="paper-content" id="scroll-container">
+                        <div id="handwriting-text"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const scenes = { earth: document.getElementById('scene-earth'), lyrics: document.getElementById('scene-lyrics'), letter: document.getElementById('scene-letter') };
+        const burnBtn = document.getElementById('burn-btn'), mainEarth = document.getElementById('main-earth'), earthWrapper = document.getElementById('earth-wrapper');
+        const bgMusic = document.getElementById('bg-music');
+        const fireContainer = document.getElementById('fire-container');
+        
+        const lyricScene = document.getElementById('scene-lyrics'), standardContainer = document.getElementById('lyric-standard'), splitContainer = document.getElementById('lyric-split');
+        const mainPaper = document.getElementById('main-paper');
+        const handwritingContainer = document.getElementById('handwriting-text');
+        const scrollContainer = document.getElementById('scroll-container');
+
+        function switchScene(targetSceneKey) {
+            Object.values(scenes).forEach(scene => scene.classList.remove('active'));
+            if (scenes[targetSceneKey]) scenes[targetSceneKey].classList.add('active');
+        }
+
+        let fireInterval;
+        function createFireParticles() {
+            fireInterval = setInterval(() => {
+                const flame = document.createElement('div');
+                flame.classList.add('flame-particle');
+                const size = 0.5 + Math.random() * 1; 
+                flame.style.left = `${20 + Math.random() * 60}%`;
+                flame.style.transform = `scale(${size})`;
+                flame.style.animationDuration = `${0.6 + Math.random() * 0.8}s`;
+                fireContainer.appendChild(flame);
+                setTimeout(() => flame.remove(), 1500);
+            }, 40);
+        }
+        function stopFireParticles() { clearInterval(fireInterval); }
+
+        // ==========================================
+        // REAL LETTER ARRAY FORMAT
+        // Empty quotes ("") serve as line breaks to format paragraphs
+        // ==========================================
+        const myCustomMessage = [
+            "To my dearest & strongest woman,",
+            "",
+            "Every battle you've fought has made you even stronger.",
+            "Your patience, resilience & power and love all are incredible.",
+            "I am so proud of you and I love you. You fought, you win...",
+            "and you will win all your future battles too.. meri jaan!!",
+            "Burn your all fears with your courage.. ",
+            "you're the best girl my love!!",
+            "My winner, my love, my life, my everything!!",
+            "",
+            "❤️🏆"
+        ];
+
+        function startHandwriting(lines, element, baseSpeed = 50) {
+            element.innerHTML = ""; 
+            let lineIndex = 0; 
+            let charIndex = 0;
+            let currentLineDiv = document.createElement('div');
+            
+            // Assign Salutation class to the first line
+            if(lineIndex === 0) currentLineDiv.className = "salutation";
+            element.appendChild(currentLineDiv);
+
+            function write() {
+                if (lineIndex < lines.length) {
+                    let currentLine = lines[lineIndex];
+                    
+                    // If line is empty string, create paragraph spacing
+                    if (currentLine === "") {
+                        currentLineDiv.style.marginBottom = "15px"; 
+                        lineIndex++; charIndex = 0;
+                        if (lineIndex < lines.length) {
+                            currentLineDiv = document.createElement('div');
+                            // Dynamic Class Assignment for Body vs Sign-off
+                            if (lineIndex === lines.length - 1) currentLineDiv.className = "sign-off";
+                            else currentLineDiv.className = "letter-body-line";
+                            element.appendChild(currentLineDiv);
+                            setTimeout(write, 300);
+                        }
+                        return;
+                    }
+
+                    if (charIndex < currentLine.length) {
+                        let char = currentLine.charAt(charIndex);
+                        let span = document.createElement('span');
+                        span.textContent = char; 
+                        span.className = 'ink-char'; 
+                        currentLineDiv.appendChild(span);
+                        
+                        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+                        
+                        charIndex++;
+                        let currentSpeed = char === ' ' ? baseSpeed + 40 : baseSpeed + (Math.random() * 30 - 15);
+                        setTimeout(write, currentSpeed); 
+                    } else {
+                        lineIndex++; charIndex = 0;
+                        if (lineIndex < lines.length) {
+                            currentLineDiv = document.createElement('div');
+                            if (lineIndex === lines.length - 1) currentLineDiv.className = "sign-off";
+                            else currentLineDiv.className = "letter-body-line";
+                            element.appendChild(currentLineDiv);
+                            setTimeout(write, 300); // Small pause between lines
+                        }
+                    }
+                }
+            }
+            write();
+        }
+
+        const timeline = [
+            { time: 0.000, action: "clear", bg: "bg-white" },
+            { time: 0.260, action: "normal", text: "You can be the greatest", bg: "bg-white", style: "text-normal" },
+            { time: 2.040, action: "normal", text: "You can be the best", bg: "bg-black", style: "text-normal" },
+            { time: 3.450, action: "clear", bg: "bg-black" },
+            { time: 3.459, action: "split", text: "You can", quad: 1 },    
+            { time: 3.900, action: "split", text: "Be the", quad: 2 },     
+            { time: 4.300, action: "split", text: "King", quad: 3 },       
+            { time: 4.800, action: "split", text: "Kong", quad: 4 },       
+            { time: 5.400, action: "clear", bg: "bg-black" },
+            { time: 5.500, action: "normal", text: "Bangin' on your chest", bg: "bg-black", style: "text-stroke" },
+            { time: 7.000, action: "end" }
+        ];
+
+        let currentTimelineIndex = 0;
+
+        function processLyrics() {
+            if (currentTimelineIndex >= timeline.length) return;
+            const nextEvent = timeline[currentTimelineIndex];
+
+            if (bgMusic.currentTime >= nextEvent.time) {
+                if (nextEvent.bg) lyricScene.className = `scene active ${nextEvent.bg}`;
+
+                if (nextEvent.action === "clear") {
+                    standardContainer.style.display = "none"; splitContainer.style.display = "none";
+                }
+                else if (nextEvent.action === "normal") {
+                    splitContainer.style.display = "none"; standardContainer.style.display = "block";
+                    standardContainer.classList.remove("text-normal", "text-stroke"); void standardContainer.offsetWidth; 
+                    standardContainer.innerText = nextEvent.text; standardContainer.classList.add(nextEvent.style);
+                    standardContainer.style.color = (nextEvent.style === "text-normal" && nextEvent.bg === "bg-white") ? "#000" : (nextEvent.style === "text-stroke" ? "transparent" : "#fff");
+                }
+                else if (nextEvent.action === "split") {
+                    standardContainer.style.display = "none"; splitContainer.style.display = "grid";
+                    const quadDiv = document.getElementById(`quad-${nextEvent.quad}`);
+                    quadDiv.innerText = nextEvent.text; quadDiv.classList.add("active");
+                }
+                else if (nextEvent.action === "end") {
+                    switchScene('letter');
+                    setTimeout(() => {
+                        mainPaper.classList.add('pop-in'); 
+                        setTimeout(() => {
+                            mainPaper.classList.add('unfold'); 
+                            setTimeout(() => { startHandwriting(myCustomMessage, handwritingContainer, 50); }, 1200);
+                        }, 800);
+                    }, 500);
+                }
+                currentTimelineIndex++;
+            }
+            requestAnimationFrame(processLyrics);
+        }
+
+        // --- BUTTON CLICK & MOBILE AUDIO UNLOCK ---
+        burnBtn.addEventListener('click', () => {
+            burnBtn.disabled = true; burnBtn.style.opacity = '0'; burnBtn.style.pointerEvents = 'none';
+            
+            bgMusic.play().then(() => {
+                bgMusic.pause();
+                bgMusic.currentTime = 0;
+            }).catch(e => console.log("Audio prepending..."));
+
+            mainEarth.classList.add('burning');
+            createFireParticles(); 
+
+            setTimeout(() => {
+                mainEarth.classList.remove('burning'); stopFireParticles(); earthWrapper.classList.add('vanish'); 
+            }, 3800);
+
+            setTimeout(() => {
+                switchScene('lyrics');
+                bgMusic.currentTime = 0;
+                bgMusic.play().then(() => {
+                    requestAnimationFrame(processLyrics);
+                }).catch(e => console.error("Audio playback failed:", e));
+            }, 5600);
+        });
+    </script>
+</body>
+</html>
